@@ -59,6 +59,9 @@ struct Saved {
     auto_boost: bool,
     /// Timer resolution to hold, in 100 ns units (5000 = 0.5 ms). None = Windows default.
     timer_units: Option<u32>,
+    /// Remembered tweak picks: "tweaks" and "game" = what's ticked now in each list,
+    /// "mine" = the set the My picks button brings back.
+    picks: BTreeMap<String, Vec<String>>,
 }
 
 impl Default for Saved {
@@ -78,6 +81,7 @@ impl Default for Saved {
             games: game::DEFAULT_GAMES.iter().map(|s| s.to_string()).collect(),
             auto_boost: true,
             timer_units: None,
+            picks: BTreeMap::new(),
         }
     }
 }
@@ -523,6 +527,7 @@ struct TweakList {
     tweaks: Vec<TweakView>,
     busy: bool,
     is_admin: bool,
+    picks: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Serialize, Clone)]
@@ -543,7 +548,21 @@ fn list_tweaks(app: AppHandle) -> TweakList {
             .collect(),
         busy: g.tweaks_busy,
         is_admin: sys::is_admin(),
+        picks: g.saved.picks.clone(),
     }
+}
+
+/// Remembers a list of ticked tweaks. `key` is "tweaks", "game" or "mine".
+#[tauri::command]
+fn set_picks(app: AppHandle, key: String, ids: Vec<String>) -> Result<(), String> {
+    if !matches!(key.as_str(), "tweaks" | "game" | "mine") {
+        return Err("Unknown list".into());
+    }
+    let ids: Vec<String> = ids.into_iter().filter(|i| tweaks::known(i)).collect();
+    update(&app, |g| {
+        g.saved.picks.insert(key, ids);
+    });
+    Ok(())
 }
 
 #[tauri::command]
@@ -980,6 +999,7 @@ fn main() {
             clear_history,
             minimize_to_tray,
             list_tweaks,
+            set_picks,
             run_tweaks,
             set_boost,
             set_auto_boost,

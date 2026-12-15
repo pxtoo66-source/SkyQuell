@@ -243,8 +243,37 @@ const twStatus = {};    // id -> "run" | "ok" | "fail"
 let twTotal = 0, twDone = 0;
 const twName = (id) => id === "restore" ? "Restore point" : (tw?.tweaks.find((t) => t.id === id)?.name ?? id);
 
+// Picks are remembered between runs: "tweaks" / "game" = what's ticked, "mine" = the My picks set.
+let picksLoaded = false;
+const picksSent = {};
+const pickTimers = {};
+function savePicks(key, set) {
+  if (!picksLoaded) return;
+  const ids = [...set].sort();
+  const sig = ids.join(",");
+  if (picksSent[key] === sig) return;
+  picksSent[key] = sig;
+  clearTimeout(pickTimers[key]);
+  pickTimers[key] = setTimeout(() => invoke("set_picks", { key, ids }).catch(() => {}), 300);
+}
+function saveMine(set) {
+  tw.picks.mine = [...set];
+  savePicks("mine", set);
+}
+
 async function refreshTweaks() {
-  try { tw = await invoke("list_tweaks"); renderTweaks(); } catch (e) { toast(String(e)); }
+  try {
+    tw = await invoke("list_tweaks");
+    tw.picks = tw.picks || {};
+    if (!picksLoaded) {
+      for (const id of tw.picks.tweaks || []) twSel.add(id);
+      for (const id of tw.picks.game || []) gtSel.add(id);
+      for (const k of ["tweaks", "game", "mine"]) picksSent[k] = [...(tw.picks[k] || [])].sort().join(",");
+      picksLoaded = true;
+    }
+    renderTweaks();
+    renderGameTweaks();
+  } catch (e) { toast(String(e)); }
 }
 
 function renderTweaks() {
@@ -275,6 +304,14 @@ function renderTweaks() {
   $("#twNote").textContent = tw.is_admin
     ? "Running as admin, so tweaks apply without asking."
     : "Windows asks for admin permission once each time you run.";
+  const mine = tw.picks?.mine || [];
+  $("#twMine").disabled = tw.busy || !mine.length;
+  $("#twMine").textContent = mine.length ? `My picks · ${mine.length}` : "My picks";
+  $("#twSaveMine").disabled = tw.busy || !n;
+  $("#twMineNote").textContent = mine.length
+    ? "Ticks your saved set again. Save replaces it."
+    : "Pick your tweaks, then Save. Applying saves them too.";
+  savePicks("tweaks", twSel);
 }
 
 function twLog(text, cls = "") {
@@ -296,6 +333,7 @@ function twBar() {
 async function runTweaks(undo, sel = twSel, restore = $("#twRestore").checked) {
   const ids = tw.tweaks.filter((t) => sel.has(t.id) && (!undo || t.undo)).map((t) => t.id);
   if (!ids.length) return toast(undo ? "None of the picked tweaks can be undone." : "Pick a tweak first.");
+  if (!undo && sel === twSel) saveMine(sel);
   for (const k in twStatus) delete twStatus[k];
   twTotal = ids.length + (restore ? 1 : 0);
   twDone = 0;
@@ -367,9 +405,16 @@ $$("[data-preset]").forEach((b) => (b.onclick = () => {
   if (!tw || tw.busy) return;
   twSel.clear();
   const p = b.dataset.preset;
-  if (p !== "clear") tw.tweaks.filter((t) => t.tags.includes(p)).forEach((t) => twSel.add(t.id));
+  if (p === "mine") (tw.picks.mine || []).forEach((id) => twSel.add(id));
+  else if (p !== "clear") tw.tweaks.filter((t) => t.tags.includes(p)).forEach((t) => twSel.add(t.id));
   renderTweaks();
 }));
+$("#twSaveMine").onclick = () => {
+  if (!tw || tw.busy || !twSel.size) return;
+  saveMine(twSel);
+  renderTweaks();
+  toast(`Saved ${twSel.size} tweak${twSel.size > 1 ? "s" : ""} as My picks`);
+};
 // Applying asks first when a "Careful" tweak is picked.
 let pendingApply = null;
 function applyWithCheck(sel, restore) {
@@ -427,6 +472,7 @@ function renderGameTweaks() {
   $("#gtApply").disabled = tw.busy || !n;
   $("#gtUndo").disabled = tw.busy || !n;
   $("#gtApply").textContent = tw.busy ? "Running…" : n ? `Apply ${n}` : "Apply";
+  savePicks("game", gtSel);
 }
 
 function renderGame() {

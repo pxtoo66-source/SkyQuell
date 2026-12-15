@@ -364,6 +364,12 @@ code { background: var(--panel-2); border: 1px solid var(--line-2); border-radiu
 .tw-presets { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; }
 .tw-preset-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .tw-preset-row .chip { height: 30px; font-size: 12.5px; }
+.tw-preset-row.mine-row { grid-template-columns: 1fr auto; }
+.tw-preset-row.mine-row .chip { white-space: nowrap; padding: 0 12px; }
+.tw-preset-row .chip.mine { color: var(--accent); border-color: var(--accent); }
+.tw-preset-row .chip:disabled { opacity: .45; cursor: default; }
+.tw-mine-note { margin-top: 7px; line-height: 1.4; }
+.tw-quick { margin-top: 14px; }
 .tw-item { grid-template-columns: 22px 1fr auto; cursor: pointer; padding: 10px 14px; }
 .tw-item:hover { border-color: #393942; }
 .tw-item.sel { border-color: var(--accent); background: #1b1925; }
