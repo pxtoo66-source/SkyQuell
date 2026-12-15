@@ -48,3 +48,22 @@ cargo build --release
 ```
 
 The exe is written to `target\release\skyquell.exe`.
+
+## License and credits
+
+SkyQuell is free and open source under the [MIT License](LICENSE).
+
+It's built on the work of many open-source projects, including
+[Tauri](https://tauri.app), [windows-rs](https://github.com/microsoft/windows-rs),
+[winreg](https://github.com/gentoo90/winreg-rs) and [serde](https://serde.rs).
+All 224 libraries and their licenses are listed in
+[THIRD-PARTY-LICENSES.txt](THIRD-PARTY-LICENSES.txt). Thank you to their authors.
+
+The speed test uses [Cloudflare's public speed test](https://speed.cloudflare.com).
+SkyQuell isn't made by or connected to Cloudflare or Microsoft.
+
+To refresh the credits file after changing libraries:
+
+```powershell
+.\tools\make-notices.ps1 -Project . -Out THIRD-PARTY-LICENSES.txt
+```

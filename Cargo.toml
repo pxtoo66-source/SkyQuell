@@ -2,6 +2,7 @@
 name = "skyquell"
 version = "1.4.1"
 description = "SkyQuell - PC cleaner, game booster and tweaks"
+license = "MIT"
 edition = "2021"
 
 [build-dependencies]
