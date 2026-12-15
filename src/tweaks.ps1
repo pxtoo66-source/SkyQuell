@@ -32,7 +32,7 @@ function Run { $exe = $args[0]; $rest = @($args | Select-Object -Skip 1); & $exe
 function Svc-Disable([string[]]$names) { foreach ($n in $names) { Run sc.exe stop $n; Run sc.exe config $n start= disabled } }
 function Svc-Mode([string]$n, [string]$mode) { Run sc.exe config $n start= $mode }
 function Tasks([string[]]$list, [bool]$on) {
-    foreach ($t in $list) { if ($on) { Run schtasks.exe /change /tn $t /enable } else { Run schtasks.exe /change /tn $t /disable } }
+    foreach ($task in $list) { if ($on) { Run schtasks.exe /change /tn $task /enable } else { Run schtasks.exe /change /tn $task /disable } }
 }
 function Winget([string]$verb, [string]$id) {
     if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw 'winget is missing. Install "App Installer" from the Microsoft Store.' }
@@ -108,8 +108,9 @@ $Apps = @{
 }
 
 # ------------------------------------------------------------ tweaks
-$T = @{}
-function Def([string]$id, [scriptblock]$Apply, [scriptblock]$Revert = $null) { $T[$id] = @{ Apply = $Apply; Undo = $Revert } }
+# PowerShell names ignore case: never name another variable $tweaks.
+$Tweaks = @{}
+function Def([string]$id, [scriptblock]$Apply, [scriptblock]$Revert = $null) { $Tweaks[$id] = @{ Apply = $Apply; Undo = $Revert } }
 
 # Performance
 Def 'perf.plan' {
@@ -549,9 +550,9 @@ if ($Restore) {
 }
 foreach ($id in ($Ids -split ',' | Where-Object { $_ })) {
     Say "@@START|$id"
-    $t = $T[$id]
-    if (-not $t) { Say "@@FAIL|$id|unknown tweak"; continue }
-    $sb = if ($Undo) { $t.Undo } else { $t.Apply }
+    $entry = $Tweaks[$id]
+    if (-not $entry) { Say "@@FAIL|$id|unknown tweak"; continue }
+    $sb = if ($Undo) { $entry.Undo } else { $entry.Apply }
     if (-not $sb) { Say "@@SKIP|$id|nothing to undo"; continue }
     try { & $sb; Say "@@OK|$id" }
     catch { Say ("@@FAIL|$id|" + ($_.Exception.Message -replace '[\r\n]+', ' ')) }

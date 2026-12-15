@@ -1,6 +1,6 @@
 [package]
 name = "skyquell"
-version = "1.4.0"
+version = "1.4.1"
 description = "SkyQuell - PC cleaner, game booster and tweaks"
 edition = "2021"
 
