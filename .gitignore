@@ -1,0 +1,12 @@
+# Rust / Tauri build output
+/target/
+/gen/
+
+# Editor and OS clutter
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# Python cache from icons/make_icons.py
+__pycache__/

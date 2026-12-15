@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SkyQuell</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+        <defs>
+          <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#8b5cf6" /><stop offset="1" stop-color="#f97316" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#lg)" d="M14 5l2.6 8.4L25 16l-8.4 2.6L14 27l-2.6-8.4L3 16l8.4-2.6z" />
+        <path fill="url(#lg)" d="M24.5 3l1 3.5 3.5 1-3.5 1-1 3.5-1-3.5-3.5-1 3.5-1z" />
+      </svg>
+      <span>SkyQuell</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="cleanup">Cleanup</button>
+      <button class="tab" data-tab="startup">Startup apps</button>
+      <button class="tab" data-tab="tweaks">Tweaks</button>
+      <button class="tab" data-tab="game">Game</button>
+      <button class="tab" data-tab="system">System</button>
+    </nav>
+    <div class="bar-right">
+      <div id="status" class="pill">Auto-clean is off</div>
+      <button id="btnTray" class="icon-btn" title="Minimize to tray">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M5 19h14M12 4v10M8 10l4 4 4-4"/></svg>
+      </button>
+      <button id="btnSettings" class="icon-btn" title="Settings">
+        <svg viewBox="0 0 24 24" class="ico"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Overview ===== -->
+  <div id="view-overview" class="view grid">
+    <div class="col">
+      <section class="card hero">
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="50" />
+            <circle id="ringFg" class="ring-fg" cx="60" cy="60" r="50" />
+          </svg>
+          <div class="ring-label"><b id="memPct">–%</b><span>RAM in use</span></div>
+        </div>
+        <div class="hero-body">
+          <div class="eyebrow">Ready to clean</div>
+          <div id="junkTotal" class="big">–</div>
+          <div id="junkSub" class="muted">Scanning…</div>
+          <div class="actions">
+            <button id="btnClean" class="btn primary">Clean now</button>
+            <button id="btnRam" class="btn">Clean RAM only</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Live monitor</h2><span class="muted small">last 60 seconds</span></div>
+        <div class="monitor">
+          <div class="meter-box">
+            <div class="meter-top"><span class="muted small">CPU</span><b id="cpuNow">0%</b></div>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="cpuArea" class="area" /><path id="cpuLine" class="line" /></svg>
+          </div>
+          <div class="meter-box">
+            <div class="meter-top"><span class="muted small">RAM</span><b id="ramNow">0%</b></div>
+            <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="ramArea" class="area warm" /><path id="ramLine" class="line warm" /></svg>
+          </div>
+        </div>
+      </section>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Drives</h2><button class="link" data-rescan>Refresh</button></div>
+        <div id="drives" class="drives"></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head"><h2>Auto-clean</h2><span id="autoState" class="tag">Off</span></div>
+        <div id="countdown" class="countdown">--:--</div>
+        <div id="countdownSub" class="muted small center">Pick how often to clean</div>
+        <div id="intervals" class="chips"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Smart RAM</h2><span id="smartState" class="tag">Off</span></div>
+        <div id="smartSub" class="muted small">Frees RAM by itself when usage goes above:</div>
+        <div id="smartChips" class="chips four"></div>
+      </section>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Activity</h2><button id="btnClearHistory" class="link">Clear</button></div>
+        <div id="totals" class="totals"></div>
+        <div id="activityList" class="activity-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== Cleanup ===== -->
+  <div id="view-cleanup" class="view grid hidden">
+    <section class="card grow">
+      <div class="card-head">
+        <div><h2>What to clean</h2><div id="selTotal" class="muted small">–</div></div>
+        <div class="head-actions">
+          <button class="link" data-rescan>Rescan</button>
+          <button id="btnCleanSel" class="btn primary">Clean selected</button>
+        </div>
+      </div>
+      <div id="categories" class="list"></div>
+    </section>
+
+    <div class="col">
+      <section class="card grow">
+        <div class="card-head"><h2>Exclusions</h2><span id="exCount" class="tag">0</span></div>
+        <p class="muted small help">Never delete these. Paste a folder path to keep it and everything inside, or a name pattern like <code>*.log</code>.</p>
+        <form id="exForm" class="ex-form">
+          <input id="exInput" placeholder="C:\Users\you\AppData\Local\Temp\keep  or  *.log" />
+          <button class="btn w-auto">Add</button>
+        </form>
+        <div id="exError" class="error"></div>
+        <div id="exList" class="ex-list"></div>
+      </section>
+
+      <section id="adminCard" class="card">
+        <div class="card-head"><h2>Admin rights</h2><span id="adminTag" class="tag">Off</span></div>
+        <p id="adminText" class="muted small help">Windows temp files, Prefetch and the Update cache can only be fully cleaned with admin rights.</p>
+        <button class="btn w-auto" data-admin>Restart as admin</button>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== Startup apps ===== -->
+  <div id="view-startup" class="view hidden">
+    <section class="card grow full">
+      <div class="card-head">
+        <div><h2>Startup apps</h2><div id="suCount" class="muted small">Loading…</div></div>
+        <button id="btnSuRefresh" class="link">Refresh</button>
+      </div>
+      <div id="suNote" class="note hidden">Apps marked <b>all users</b> need admin rights to change. <button class="link accent" data-admin>Restart as admin</button></div>
+      <div id="suList" class="list"></div>
+    </section>
+  </div>
+
+  <!-- ===== Tweaks ===== -->
+  <div id="view-tweaks" class="view tweaks-grid hidden">
+    <section class="card tw-side">
+      <div class="card-head"><h2>Sections</h2></div>
+      <div id="twCats" class="tw-cats"></div>
+      <div class="tw-presets">
+        <div class="eyebrow">Quick pick</div>
+        <div class="tw-preset-row">
+          <button class="chip" data-preset="safe">Safe picks</button>
+          <button class="chip" data-preset="game">Gaming</button>
+          <button class="chip" data-preset="lowend">Low-end PC</button>
+          <button class="chip" data-preset="clear">Clear</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="card grow">
+      <div class="card-head">
+        <div><h2 id="twTitle">Performance</h2><div id="twDesc" class="muted small">–</div></div>
+        <button id="twAll" class="link">Select all</button>
+      </div>
+      <div id="twList" class="list"></div>
+    </section>
+
+    <div class="col">
+      <section class="card">
+        <div class="card-head"><h2>Run</h2><span id="twSelTag" class="tag">0 picked</span></div>
+        <label class="row tw-row">
+          <span><b>Restore point first</b><small>A snapshot you can roll back to</small></span>
+          <input type="checkbox" id="twRestore" class="switch" checked />
+        </label>
+        <div class="tw-btns">
+          <button id="twApply" class="btn primary">Apply</button>
+          <button id="twUndo" class="btn">Undo</button>
+        </div>
+        <p id="twNote" class="muted small tw-note">Windows asks for admin permission once each time you run.</p>
+      </section>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Log</h2><span id="twProg" class="muted small tw-prog"></span></div>
+        <div class="tw-track"><i id="twBar" class="tw-bar"></i></div>
+        <div id="twLog" class="tw-log"><div class="empty">Nothing run yet</div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ===== Game ===== -->
+  <div id="view-game" class="view game-grid hidden">
+    <section class="card tw-side">
+      <div class="card-head"><h2>Game</h2><span id="gBoostTag" class="tag">Off</span></div>
+      <div id="gNav" class="tw-cats">
+        <button class="tw-cat active" data-gpanel="booster"><span>Booster</span></button>
+        <button class="tw-cat" data-gpanel="ping"><span>Ping &amp; route</span></button>
+        <button class="tw-cat" data-gpanel="dns"><span>DNS speed</span></button>
+        <button class="tw-cat" data-gpanel="gtweaks"><span>Game tweaks</span><span id="gSelN" class="n"></span></button>
+      </div>
+      <div class="tw-presets">
+        <div class="eyebrow">Right now</div>
+        <div class="g-mini"><span>Timer</span><b id="gMiniTimer">–</b></div>
+        <div class="g-mini"><span>Ping</span><b id="gMiniPing">–</b></div>
+        <div class="g-mini"><span>DPC</span><b id="gMiniDpc">–</b></div>
+      </div>
+    </section>
+
+    <!-- Booster -->
+    <div id="gp-booster" class="g-panel g-two">
+      <div class="col">
+        <section class="card g-boost">
+          <div class="card-head"><h2>Game Booster</h2><span id="gBoostState" class="tag">Off</span></div>
+          <div id="gBoostBig" class="g-big">Ready</div>
+          <div id="gBoostSub" class="muted small">Fast power plan, 0.5 ms timer, RAM freed and high priority for your game. Everything goes back when you stop.</div>
+          <button id="gBoostBtn" class="btn primary g-wide">Boost now</button>
+          <label class="row tw-row g-row">
+            <span><b>Start with my games</b><small>Turns on when a game below opens, off when it closes</small></span>
+            <input type="checkbox" id="gAuto" class="switch" />
+          </label>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Timer resolution</h2><span id="gTimerNow" class="tag">– ms</span></div>
+          <div id="gTimerChips" class="chips"></div>
+          <p id="gTimerNote" class="muted small tw-note">0.5 ms gives smoother frame pacing and lower input delay. It's held while SkyQuell runs.</p>
+          <button id="gGlobalTimer" class="link accent g-link">Make it apply to games on Windows 11 →</button>
+        </section>
+
+        <section class="card grow">
+          <div class="card-head"><h2>Latency monitor</h2><span id="gLatTag" class="tag">–</span></div>
+          <div class="monitor">
+            <div class="meter-box">
+              <div class="meter-top"><span class="muted small">DPC time</span><b id="gDpc">0%</b></div>
+              <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="dpcArea" class="area" /><path id="dpcLine" class="line" /></svg>
+            </div>
+            <div class="meter-box">
+              <div class="meter-top"><span class="muted small">Interrupts</span><b id="gIsr">0%</b></div>
+              <svg class="spark" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="isrArea" class="area warm" /><path id="isrLine" class="line warm" /></svg>
+            </div>
+          </div>
+          <p id="gLatNote" class="muted small tw-note">Time Windows spends in drivers. High numbers cause stutter even with good FPS.</p>
+        </section>
+      </div>
+
+      <section class="card grow">
+        <div class="card-head"><h2>My games</h2><span id="gGameCount" class="tag">0</span></div>
+        <form id="gGameForm" class="ex-form">
+          <input id="gGameInput" placeholder="Game exe name, like cs2.exe" />
+          <button class="btn w-auto">Add</button>
+        </form>
+        <div class="g-pick">
+          <select id="gRunning"><option value="">Or pick a running app…</option></select>
+          <button id="gRunRefresh" class="link" type="button">Refresh</button>
+        </div>
+        <div id="gGameErr" class="error"></div>
+        <div id="gGames" class="ex-list"></div>
+      </section>
+    </div>
+
+    <!-- Ping -->
+    <div id="gp-ping" class="g-panel g-two hidden">
+      <div class="col">
+        <section class="card">
+          <div class="card-head"><h2>Live ping</h2><button id="gPingBtn" class="btn primary slim">Start</button></div>
+          <div class="g-target">
+            <select id="gTarget"></select>
+            <input id="gCustom" class="hidden" placeholder="Server name or IP" />
+          </div>
+          <div class="g-ping-stats">
+            <div class="stat"><b id="gPNow">–</b><span>now</span></div>
+            <div class="stat"><b id="gPAvg">–</b><span>average</span></div>
+            <div class="stat"><b id="gPJit">–</b><span>jitter</span></div>
+            <div class="stat"><b id="gPLoss">–</b><span>packet loss</span></div>
+          </div>
+          <svg class="spark g-graph" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="pingArea" class="area" /><path id="pingLine" class="line" /></svg>
+          <div id="gPingNote" class="muted small">Region servers are timed with a quick connection when they ignore ping.</div>
+        </section>
+
+        <section class="card grow">
+          <div class="card-head"><h2>Where is the lag?</h2><button id="gCheckBtn" class="btn slim">Check</button></div>
+          <p class="muted small help">Pings your router, the internet and the server above at the same time to find which part is slow.</p>
+          <div id="gCheck" class="g-check"></div>
+        </section>
+      </div>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Route to server</h2><button id="gTraceBtn" class="btn slim">Trace</button></div>
+        <p class="muted small help">Every stop your data makes on the way to the server above. A jump in ms shows where the delay starts.</p>
+        <div id="gHops" class="g-hops"><div class="empty">Press Trace</div></div>
+      </section>
+    </div>
+
+    <!-- DNS -->
+    <div id="gp-dns" class="g-panel hidden">
+      <section class="card grow">
+        <div class="card-head">
+          <div><h2>DNS speed test</h2><div id="gDnsCur" class="muted small">–</div></div>
+          <div class="head-actions">
+            <button id="gDnsReset" class="link">Back to automatic</button>
+            <button id="gDnsBtn" class="btn primary slim">Run test</button>
+          </div>
+        </div>
+        <p class="muted small help">DNS turns names like discord.com into addresses. A faster one makes sites, launchers and game logins connect sooner. It doesn't change in-game ping.</p>
+        <div id="gDns" class="g-dns"><div class="empty">Press Run test (takes a few seconds)</div></div>
+      </section>
+    </div>
+
+    <!-- Game tweaks -->
+    <div id="gp-gtweaks" class="g-panel g-tweaks hidden">
+      <section class="card grow">
+        <div class="card-head">
+          <div><h2>Game tweaks</h2><div class="muted small">The strongest gaming, latency and network tweaks in one place</div></div>
+          <button id="gtAll" class="link">Select all safe</button>
+        </div>
+        <div id="gtList" class="list"></div>
+      </section>
+      <div class="col">
+        <section class="card">
+          <div class="card-head"><h2>Run</h2><span id="gtSelTag" class="tag">0 picked</span></div>
+          <label class="row tw-row">
+            <span><b>Restore point first</b><small>A snapshot you can roll back to</small></span>
+            <input type="checkbox" id="gtRestore" class="switch" checked />
+          </label>
+          <div class="tw-btns">
+            <button id="gtApply" class="btn primary">Apply</button>
+            <button id="gtUndo" class="btn">Undo</button>
+          </div>
+        </section>
+        <section class="card grow">
+          <div class="card-head"><h2>Log</h2><span class="muted small tw-prog"></span></div>
+          <div class="tw-track"><i class="tw-bar"></i></div>
+          <div class="tw-log"><div class="empty">Nothing run yet</div></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== System ===== -->
+  <div id="view-system" class="view game-grid hidden">
+    <section class="card tw-side">
+      <div class="card-head"><h2>System</h2></div>
+      <div id="sNav" class="tw-cats">
+        <button class="tw-cat active" data-spanel="overview"><span>Overview</span></button>
+        <button class="tw-cat" data-spanel="procs"><span>Processes</span><span id="sProcN" class="n"></span></button>
+        <button class="tw-cat" data-spanel="disks"><span>Disks</span><span id="sDiskN" class="n"></span></button>
+        <button class="tw-cat" data-spanel="inet"><span>Internet</span></button>
+      </div>
+      <div class="tw-presets">
+        <div class="eyebrow">This PC</div>
+        <div class="g-mini"><span>Name</span><b id="sPcName">–</b></div>
+        <div class="g-mini"><span>Up for</span><b id="sUptime">–</b></div>
+        <div id="sOs" class="muted small s-os">–</div>
+      </div>
+    </section>
+
+    <!-- Overview -->
+    <div id="sp-overview" class="s-panel s-over">
+      <section class="card">
+        <div class="card-head"><h2>CPU</h2><span id="sCpuTag" class="tag">–</span></div>
+        <div id="sCpuName" class="s-name">–</div>
+        <div class="s-stats">
+          <div class="stat"><b id="sCpuUse">–</b><span>in use</span></div>
+          <div class="stat"><b id="sCpuGhz">–</b><span>speed</span></div>
+          <div class="stat"><b id="sCpuCores">–</b><span>cores / threads</span></div>
+          <div class="stat"><b id="sBoard">–</b><span id="sBoardLbl">board sensor</span></div>
+        </div>
+        <div class="eyebrow s-eyebrow">Each thread</div>
+        <div id="sCores" class="s-cores"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Memory</h2><span id="sRamTag" class="tag">–</span></div>
+        <div class="s-bigline"><b id="sRamUsed">–</b><span id="sRamOf" class="muted">of –</span></div>
+        <div class="s-track"><i id="sRamBar"></i></div>
+        <div class="s-stats three">
+          <div class="stat"><b id="sRamFree">–</b><span>free</span></div>
+          <div class="stat"><b id="sProcs">–</b><span>processes</span></div>
+          <div class="stat"><b id="sThreads">–</b><span>threads</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Graphics</h2><span id="sGpuTag" class="tag">–</span></div>
+        <div id="sGpus" class="s-gpus"><div class="empty">Reading…</div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h2>Network now</h2><span id="sLink" class="tag">–</span></div>
+        <div id="sAdapter" class="s-name muted small">–</div>
+        <div class="s-stats">
+          <div class="stat"><b id="sDown">–</b><span>download</span></div>
+          <div class="stat"><b id="sUp">–</b><span>upload</span></div>
+          <div class="stat"><b id="sRx">–</b><span>received*</span></div>
+          <div class="stat"><b id="sTx">–</b><span>sent*</span></div>
+        </div>
+        <div class="muted small s-foot">* since the PC started</div>
+      </section>
+    </div>
+
+    <!-- Processes -->
+    <div id="sp-procs" class="s-panel s-two hidden">
+      <section class="card grow">
+        <div class="card-head"><h2>Using the most RAM</h2><span id="sProcTag" class="tag">–</span></div>
+        <div id="sTopRam" class="s-procs"></div>
+      </section>
+      <section class="card grow">
+        <div class="card-head"><h2>Using the most CPU</h2><span id="sCpuTag2" class="tag">–</span></div>
+        <div id="sTopCpu" class="s-procs"></div>
+      </section>
+    </div>
+
+    <!-- Disks -->
+    <div id="sp-disks" class="s-panel hidden">
+      <section class="card grow">
+        <div class="card-head">
+          <div><h2>Disk health</h2><div id="sDiskNote" class="muted small">Health, temperature and wear for every disk</div></div>
+          <div class="head-actions">
+            <span id="sDiskAdmin"></span>
+            <button id="sDiskBtn" class="btn slim">Refresh</button>
+          </div>
+        </div>
+        <div id="sDisks" class="s-disks"><div class="empty">Reading your disks…</div></div>
+      </section>
+    </div>
+
+    <!-- Internet -->
+    <div id="sp-inet" class="s-panel s-two hidden">
+      <section class="card grow">
+        <div class="card-head"><h2>Speed test</h2><button id="sSpeedBtn" class="btn primary slim">Start</button></div>
+        <div class="s-gauge">
+          <div id="sSpeedBig" class="s-speed">–</div>
+          <div id="sSpeedPhase" class="muted small">Tests download, upload and ping with Cloudflare's speed test</div>
+        </div>
+        <div class="s-stats">
+          <div class="stat"><b id="sSpDown">–</b><span>download</span></div>
+          <div class="stat"><b id="sSpUp">–</b><span>upload</span></div>
+          <div class="stat"><b id="sSpPing">–</b><span>ping</span></div>
+          <div class="stat"><b id="sSpJit">–</b><span>jitter</span></div>
+        </div>
+        <p class="muted small s-foot">Takes about 20 seconds and uses roughly 50–800 MB of data, depending on your speed. Pause big downloads first for a fair result.</p>
+      </section>
+      <div class="col">
+        <section class="card">
+          <div class="card-head"><h2>Packet loss &amp; jitter</h2><button id="sLossBtn" class="btn slim">Check</button></div>
+          <p class="muted small help">Sends 20 pings to your router and to Cloudflare. Any loss or high jitter shows up as lag spikes in games and calls.</p>
+          <div id="sLoss" class="g-check"></div>
+        </section>
+        <section class="card grow">
+          <div class="card-head"><h2>Live usage</h2><span id="sLink2" class="tag">–</span></div>
+          <div class="s-stats two">
+            <div class="stat"><b id="sDown2">–</b><span>download now</span></div>
+            <div class="stat"><b id="sUp2">–</b><span>upload now</span></div>
+          </div>
+          <svg class="spark s-netgraph" viewBox="0 0 120 40" preserveAspectRatio="none"><path id="netArea" class="area" /><path id="netLine" class="line" /><path id="upLine" class="line warm" /></svg>
+          <div class="muted small">Purple: download · Orange: upload</div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings dialog -->
+  <div id="settingsModal" class="modal hidden">
+    <div class="dialog">
+      <h2>Settings</h2>
+      <label class="row">
+        <span><b>Run with Windows</b><small>Start minimized in the tray when you sign in</small></span>
+        <input type="checkbox" id="optStartup" class="switch" />
+      </label>
+      <label class="row">
+        <span><b>Notifications</b><small>Show a notice after each cleanup</small></span>
+        <input type="checkbox" id="optNotify" class="switch" />
+      </label>
+      <div class="row">
+        <span><b>Global hotkey</b><small id="hotkeySub">Clean now from anywhere</small></span>
+        <span class="row-right">
+          <button id="hotkeyBtn" class="kbd">Ctrl + Alt + C</button>
+          <input type="checkbox" id="optHotkey" class="switch" />
+        </span>
+      </div>
+      <div class="row">
+        <span><b>Administrator mode</b><small>Fully clean Windows Temp, Prefetch and Update cache</small></span>
+        <span id="adminSlot"></span>
+      </div>
+      <div class="dialog-foot">
+        <span class="muted small">SkyQuell 1.4.0</span>
+        <button class="btn primary w-auto" data-close>Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom interval dialog -->
+  <div id="customModal" class="modal hidden">
+    <form id="customForm" class="dialog small-dialog">
+      <h2>Custom interval</h2>
+      <label class="field">
+        <span class="muted small">Clean every (minutes)</span>
+        <input id="customMinutes" type="number" min="1" max="10080" step="1" required />
+      </label>
+      <div id="customError" class="error"></div>
+      <div class="dialog-foot">
+        <button type="button" class="btn w-auto" data-close>Cancel</button>
+        <button type="submit" class="btn primary w-auto">Set</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Recycle Bin confirm -->
+  <div id="confirmModal" class="modal hidden">
+    <div class="dialog small-dialog">
+      <h2>Include the Recycle Bin?</h2>
+      <p class="muted small help">Everything in the Recycle Bin will be deleted for good each time the cleaner runs. You can't get those files back.</p>
+      <div class="dialog-foot">
+        <button class="btn w-auto" data-close>Cancel</button>
+        <button id="confirmYes" class="btn primary w-auto">Include it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Careful tweaks confirm -->
+  <div id="twConfirmModal" class="modal hidden">
+    <div class="dialog">
+      <h2>Some picks have side effects</h2>
+      <div id="twConfirmList" class="tw-confirm"></div>
+      <div class="dialog-foot">
+        <button class="btn w-auto" data-close>Go back</button>
+        <button id="twConfirmYes" class="btn primary w-auto">Apply anyway</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
